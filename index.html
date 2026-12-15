@@ -196,7 +196,7 @@
   /* ---------- tab bar + add ---------- */
   .dock { position: fixed; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 14px); z-index: 20; display: flex; justify-content: center; gap: 10px; padding: 0 16px; pointer-events: none; }
   .tabs { display: flex; padding: 5px; border-radius: 999px; pointer-events: auto; }
-  .tabs button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 7px 9px; border-radius: 999px; font-size: 10.5px; min-width: 54px; font-weight: 600; color: var(--ink2); transition: background .3s var(--ease), color .3s; }
+  .tabs button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 7px 6px; border-radius: 999px; font-size: 10px; min-width: 46px; font-weight: 600; color: var(--ink2); transition: background .3s var(--ease), color .3s; }
   .tabs button svg { width: 24px; height: 24px; }
   .tabs button.on { color: var(--s1); background: rgba(255,255,255,.10); }
   .fab { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; pointer-events: auto; }
@@ -481,6 +481,38 @@
   .setrow input[type=color] { width: 44px; height: 32px; border: 0; padding: 0; background: none; border-radius: 8px; }
   .setrow img { width: 28px; height: 28px; border-radius: 8px; background: #fff; }
 
+  /* months carousel */
+  .mcar { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -16px 4px; padding: 4px 16px 18px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .mcar::-webkit-scrollbar { display: none; }
+  .mcard { flex: 0 0 86%; scroll-snap-align: center; display: flex; flex-direction: column; gap: 4px; padding: 20px; text-align: left; min-height: 360px; transition: transform .35s var(--ease); }
+  .mcard:active { transform: scale(.98); }
+  .mcard.now { background: linear-gradient(160deg, rgba(57,135,229,.32), rgba(57,135,229,.06) 60%, rgba(255,255,255,.05)); }
+  .mcard.past { opacity: .82; }
+  .mc-top { display: flex; justify-content: space-between; align-items: center; }
+  .mc-m { font-size: 20px; font-weight: 700; letter-spacing: -.02em; }
+  .mc-tag { white-space: nowrap; font-size: 11px; font-weight: 650; padding: 3px 8px; border-radius: 999px; background: rgba(255,255,255,.1); color: var(--ink2); text-transform: uppercase; letter-spacing: .05em; vertical-align: 2px; }
+  .mcard.now .mc-tag { background: var(--s1); color: #fff; }
+  .mc-lab { font-size: 12px; font-weight: 600; color: var(--ink2); margin-top: 14px; text-transform: uppercase; letter-spacing: .05em; }
+  .mc-big { font-size: 42px; font-weight: 700; letter-spacing: -.035em; line-height: 1.05; }
+  .mc-flow { font-size: 14px; color: var(--ink2); }
+  .mc-bars { display: grid; gap: 5px; margin: 12px 0 6px; } .mc-bars i { display: block; height: 6px; border-radius: 3px; transition: width .6s var(--ease); }
+  .mc-lines { display: block; margin-top: 4px; } .mc-ln { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-top: 1px solid var(--hair); font-size: 14px; }
+  .mc-ln span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mc-hint { margin-top: auto; padding-top: 10px; font-size: 13px; color: var(--s1); font-weight: 600; }
+  .fl-ln { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 0; border-top: 1px solid var(--hair); }
+  .panel .fl-ln:first-of-type { border-top: 0; }
+  .fl-l { display: flex; align-items: center; gap: 10px; min-width: 0; } .fl-l > span { min-width: 0; } .fl-l small { display: block; font-size: 12px; color: var(--ink2); }
+  .fl-edit .field { margin: 0; padding: 8px 10px; font-size: 15px; flex: 1; min-width: 0; }
+  .fl-ln .money-in input { width: 96px; }
+  /* what-ifs */
+  .wirow { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--hair); }
+  .wirow:first-of-type { border-top: 0; padding-top: 2px; }
+  .wimid { flex: 1; min-width: 0; text-align: left; display: block; }
+  .wimid b { display: block; font-weight: 600; } .wimid small { display: block; font-size: 13px; color: var(--ink2); }
+  .wimid small em { font-style: normal; font-weight: 600; } .wimid small em.good { color: var(--good); } .wimid small em.bad { color: var(--bad); }
+  .tg.wisw { border: 0; padding: 0; flex: 0 0 auto; }
+  .wisum { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--hair); font-size: 14px; color: var(--ink2); }
+  .wisum b { color: var(--ink); }
   /* ---------- lock screen ---------- */
   body.locked .app, body.locked .dock, body.locked .toast { visibility: hidden; }
   #lock { position: fixed; inset: 0; z-index: 100; display: none; flex-direction: column; align-items: center; justify-content: space-between;
@@ -543,7 +575,8 @@
       <button class="gear glass" id="gear" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div>
   </header>
 
-  <main id="s-cards" class="screen on">
+  <main id="s-flow" class="screen on"></main>
+  <main id="s-cards" class="screen">
     <div class="stack" id="stack"><div class="sk" style="height:220px"></div></div>
     <div id="cardDetail"></div>
     <div id="home"></div>
@@ -556,7 +589,9 @@
 
 <nav class="dock">
   <div class="tabs glass" role="tablist">
-    <button class="on" data-tab="cards" role="tab" aria-label="Cards">
+    <button class="on" data-tab="flow" role="tab" aria-label="Months">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="12" height="16" rx="3"/><path d="M3 7v10M21 7v10M9.5 9h5M9.5 13h5"/></svg>Months</button>
+    <button data-tab="cards" role="tab" aria-label="Cards">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M7 15h3"/></svg>Cards</button>
     <button data-tab="activity" role="tab" aria-label="Activity">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 20V11M12 20V4M19 20v-6"/></svg>Activity</button>
@@ -711,7 +746,10 @@ const INFO = {
     <li><b style="color:var(--s4)">Calendar plans</b>: events on your calendar that usually cost money, priced from your history or from an amount in the title.</li></ul>
     <p>The marker shows your <b>safe amount</b> from Plan, so you can see whether this month fits your long-term plan.</p>`],
   hys: ['High-yield savings', `<p>Grows at your APY (from the HYS tab), compounded monthly, plus what you move in each month and your Apple Cash. The note under the box checks whether your plan actually leaves that much over each month.</p>`],
-  goals: ['Goals', `<p>A goal is a hard deadline: the full amount is paid in the month you pick. Your safe amount is lowered just enough to cover it without breaking your floor. “Costs $X/mo” is the average drop in safe spending caused by that goal.</p>`]
+  goals: ['Goals', `<p>A goal is a hard deadline: the full amount is paid in the month you pick. Your safe amount is lowered just enough to cover it without breaking your floor. “Costs $X/mo” is the average drop in safe spending caused by that goal.</p>`],
+  whatif: ['What if…', `<p>Each row is a change that might happen: a raise, a new bill, a sublet, quitting a job. Flip it on and every number in Plan and Savings updates at once: safe to spend, the savings path, each month's detail.</p>
+    <ul><li><b>Income / Expense</b>: a dollar amount every month between two months, or one time.</li><li><b>Job hours</b>: hours per week at SAS, CBEY or CREW. It runs through the same paycheck math as everything else, so taxes and paystub calibration are included. 0 means you quit.</li></ul>
+    <p>Rows live on the <b>What If</b> tab of your sheet, so you (or an AI) can add them there too. Only rows with On = Y count.</p>`]
 };
 const ibtn = k => `<button class="ibtn" data-info="${k}" aria-label="What is this?">i</button>`;
 document.addEventListener('click', e => { const b = e.target.closest('[data-info]'); if (!b) return; e.stopPropagation();
@@ -849,10 +887,10 @@ function openSettings() {
   openEd();
 }
 function savePrefs() { google.script.run.withFailureHandler(e => toast(e.message)).apiPrefs(sess(), PREFS); }
-function rerender() { if (!D) return; renderHome(); if (S.card != null) selectCard(S.card); if (S.tab === 'activity') renderActivity(); if (S.tab === 'plan') renderPlan(); if (S.tab === 'savings') renderSavings(); if (S.tab === 'sheet') renderSheet(); }
+function rerender() { if (!D) return; renderHome(); if (S.card != null) selectCard(S.card); if (S.tab === 'flow') renderFlow(); if (S.tab === 'activity') renderActivity(); if (S.tab === 'plan') renderPlan(); if (S.tab === 'savings') renderSavings(); if (S.tab === 'sheet') renderSheet(); }
 
 
-const S = { tab: 'cards', card: null, cat: '', acct: '', showAll: false };
+const S = { tab: 'flow', card: null, cat: '', acct: '', showAll: false };
 let D = null, F = null;
 
 /* ---------- data ---------- */
@@ -862,7 +900,7 @@ function load() {
   if (MODE === 'sidebar') return;
   google.script.run.withSuccessHandler(f => { F = f; if (S.tab === 'plan') renderForecast(); renderHome(); })
     .withFailureHandler(e => { F = { error: e.message }; renderForecast(); }).apiForecast(sess());
-  google.script.run.withSuccessHandler(m => { const first = !MD; MD = m; CAL = null; if (first) initInputs(); invalidate(); if (first) BASE = model(); mergeHistory(); if (D) { renderPlan(); renderSavings(); if (S.tab === 'sheet') renderSheet(); if (S.tab === 'activity') renderActivity(); } })
+  google.script.run.withSuccessHandler(m => { const first = !MD; MD = m; CAL = null; if (first) initInputs(); invalidate(); if (first) BASE = model(); mergeHistory(); if (D) { renderFlow(); renderPlan(); renderSavings(); if (S.tab === 'sheet') renderSheet(); if (S.tab === 'activity') renderActivity(); } })
     .withFailureHandler(e => { MD = { error: e.message }; renderPlan(); renderSavings(); }).apiModel(sess());
 }
 
@@ -883,11 +921,11 @@ function renderAll() {
   if (MODE === 'sidebar') return;
   TXS = D.all.map(r => ({ d: parseDay(r[0]), a: r[1], c: r[2], m: r[3], k: r[4], acct: r[5], n: r[6] }));
   mergeHistory();
-  renderStack(); renderHome(); renderActivity(); renderPlan(); renderSavings();
+  renderStack(); renderHome(); renderActivity(); renderPlan(); renderSavings(); renderFlow();
 }
 
 function setHeader() {
-  const titles = { cards: 'Wallet', activity: 'Activity', plan: 'Plan', savings: 'Savings', sheet: 'Sheet' };
+  const titles = { flow: 'Months', cards: 'Wallet', activity: 'Activity', plan: 'Plan', savings: 'Savings', sheet: 'Sheet' };
   $('title').textContent = S.card != null ? D.accounts[S.card].name : titles[S.tab];
   $('eyebrow').textContent = D ? `${D.month.slice(0, 3)} ${D.year} · ${D.daysLeft} days left` : ' ';
   const pill = $('pill');
@@ -1214,6 +1252,12 @@ function drawWeekdays() {
 
 /* ---------- plan: the model ---------- */
 let MD = null; const IN = {}; let BASE = null;
+/* what-ifs (What If tab). WI_SKIP leaves one out (by id), or all of them ('all'), to measure their effect. */
+let WI_SKIP = null;
+const wiActive = () => WI_SKIP === 'all' ? [] : ((MD && MD.whatifs) || []).filter(w => w.on && w.id !== WI_SKIP);
+const wiIn = (w, k) => w.repeat === 'Once' && w.type !== 'Hours' ? k === w.start : k >= w.start && (!w.end || k <= w.end);
+function wiHours(job, d) { const k = mkey(d); let h = null; wiActive().forEach(w => { if (w.type === 'Hours' && w.job === job && wiIn(w, k)) h = w.amount; }); return h; }
+function wiLines(key, type) { return wiActive().filter(w => w.type === type && wiIn(w, key)).map(w => ({ item: w.name, amount: w.amount, kind: type, wi: true, note: 'What if' })); }
 const P = { view: 'overview', month: null };
 const lookup = (t, v) => { let r = t[0]; for (const row of t) { if (row[0] <= v) r = row; else break; } return r; };
 const SEASONS = [['school', 'School weeks', '19 h Yale cap'], ['recess', 'Recess weeks', 'up to 40 h at Yale'], ['summer', 'Summer', 'up to 40 h · FICA'], ['after', 'After Yale', 'from Sep 2027']];
@@ -1292,7 +1336,9 @@ function paychecks() {
     const o = ovr(d, 'yale') || {}, def = IN.seasons[season], src = {}, h = {};
     ['sas', 'cbey'].forEach(j => {
       const cal = calHours(j, start, end);
+      const wh = wiHours(j, start);
       if (o[j] != null) { h[j] = o[j]; src[j] = 'edited'; }
+      else if (wh != null) { h[j] = wh; src[j] = 'what if'; }
       else if (cal) { h[j] = cal.hours; src[j] = `calendar · ${cal.n} shift${cal.n > 1 ? 's' : ''}`; }
       else { h[j] = def[j]; src[j] = season; }
     });
@@ -1305,12 +1351,13 @@ function paychecks() {
   const cEnd = sch.crew.lastPay ? parseDay(sch.crew.lastPay) : until;
   for (; c <= until && c <= cEnd; c = addD(c, sch.crew.every)) {
     const end = addD(c, -sch.crew.endsBefore), start = addD(end, -(sch.crew.days - 1));
-    let def = 0; const seen = {};
-    for (let d = start; d <= end; d = addD(d, 1)) { const s = seasonOf(d); def += IN.seasons[s].crew / 7; seen[s] = (seen[s] || 0) + 1; }
+    let def = 0, wiDays = 0; const seen = {};
+    for (let d = start; d <= end; d = addD(d, 1)) { const s = seasonOf(d), wh = wiHours('crew', d); if (wh != null) wiDays++; def += (wh != null ? wh : IN.seasons[s].crew) / 7; seen[s] = (seen[s] || 0) + 1; }
     const season = Object.entries(seen).sort((a, b) => b[1] - a[1])[0][0];
     const o = ovr(c, 'crew') || {}, cal = calHours('crew', start, end), est = MD.crew.rows.find(r => r.date === ymdOf(c) && /estimat/i.test(r.status));
     let hours, src;
     if (o.crew != null) { hours = o.crew; src = 'edited'; }
+    else if (wiDays) { hours = Math.round(def * 4) / 4; src = 'what if'; }
     else if (cal) { hours = cal.hours; src = `calendar · ${cal.n} shift${cal.n > 1 ? 's' : ''}`; }
     else if (est) { hours = est.hours; src = 'Crew tab estimate'; }
     else { hours = Math.round(def * 4) / 4; src = season; }
@@ -1325,7 +1372,8 @@ function monthParts(key, pays) {
   return {
     sas: sum(ps.filter(p => p.employer === 'yale'), p => p.net1), cbey: sum(ps.filter(p => p.employer === 'yale'), p => p.net2),
     crew: sum(ps.filter(p => p.employer === 'crew'), p => p.net), pays: ps,
-    otherLines: items.filter(i => i.cls === 'other'), oneoffLines: items.filter(i => i.cls === 'oneoff' && !CARDPAY.test(i.item)),
+    otherLines: items.filter(i => i.cls === 'other').concat(wiLines(key, 'Income'), mcLines(key, 'Income')),
+    oneoffLines: items.filter(i => i.cls === 'oneoff' && !CARDPAY.test(i.item)).concat(wiLines(key, 'Expense'), mcLines(key, 'Expense')),
     goals: MD.goals.flatMap(g => { const ps = goalPays(g); return ps.map((p, i) => ({ ...g, payAmt: p.amount, payN: i + 1, payOf: ps.length, due: p.due })).filter(x => x.due === key); })
   };
 }
@@ -1335,7 +1383,7 @@ function simulate(S, pays, opt) {
   let bal = MD.cash.after || 0; const rows = [];
   horizonKeys().forEach((key, idx) => {
     const Si = typeof S === 'function' ? S(idx) : S, m = monthParts(key, pays);
-    const job = m.sas + m.cbey + m.crew, other = key === cur ? 0 : sum(m.otherLines, i => i.amount);
+    const job = m.sas + m.cbey + m.crew, other = sum(key === cur ? m.otherLines.filter(i => i.mc) : m.otherLines, i => i.amount);
     const oneoff = sum(m.oneoffLines, i => i.amount);
     const goals = sum(m.goals.filter(g => g.id !== opt.skipGoal), g => g.payAmt);
     const everyday = key === cur ? Math.max(0, Si - spentNow) : Si, start = bal;
@@ -1389,7 +1437,7 @@ function snapshot() { const pays = paychecks(), sol = solve(pays), rows = simula
 let MODEL_CACHE = null;
 function model() { return (MODEL_CACHE = MODEL_CACHE || snapshot()); }
 function invalidate() { MODEL_CACHE = null; }
-function refreshAll() { invalidate(); if (S.tab === 'plan') renderPlan(); if (S.tab === 'savings') renderSavings(); if (S.tab === 'sheet') renderSheet(); }
+function refreshAll() { invalidate(); if (S.tab === 'flow' && !FL.edit) renderFlow(); if (S.tab === 'plan') renderPlan(); if (S.tab === 'savings') renderSavings(); if (S.tab === 'sheet') renderSheet(); }
 
 /* number box: [−] [value] [+], no sliders */
 function numBox(id, val, step, unit) {
@@ -1417,6 +1465,7 @@ function planOverview() {
   const el = $('pv');
   el.innerHTML = `
     <section class="glass panel" id="planHero"></section>
+    <section class="glass panel" id="wiPanel"></section>
     <section class="glass panel">
       <div class="ph"><h2>Hours by season ${ibtn('seasons')}</h2><span class="aside">per week</span></div>
       <div class="stbl"><span></span><span>SAS</span><span>CBEY</span><span>CREW</span>
@@ -1471,6 +1520,89 @@ function overviewOutputs() {
   drawPath(safe, pace);
   $('pathNote').innerHTML = `Low point <b>${money(ls.bal)}</b> in ${esc(keyLabel(ls.key, true))}. At your recent pace (${money(paceS)}/mo) it's <b class="${lp.bal < IN.cushion ? 'negc' : ''}">${money(lp.bal)}</b> in ${esc(keyLabel(lp.key, true))}. Tap a month on the chart to open it.`;
   $('splitPanel').innerHTML = splitHTML(S);
+  renderWI();
+}
+
+/* ---------- what-ifs: flip a change on and the whole plan updates ---------- */
+function wiDesc(w) {
+  const span = w.type !== 'Hours' && w.repeat === 'Once' ? keyLabel(w.start, true) : w.end ? `${keyLabel(w.start, true)} – ${keyLabel(w.end, true)}` : `from ${keyLabel(w.start, true)}`;
+  if (w.type === 'Hours') return `${(JOBNAME[w.job] || w.job.toUpperCase())} at ${+w.amount} h/wk · ${span}`;
+  return `${w.type === 'Income' ? '+' : '−'}${money(w.amount)}${w.repeat === 'Once' ? ' once' : '/mo'} · ${span}`;
+}
+const JOBNAME = { sas: 'SAS', cbey: 'CBEY', crew: 'CREW' };
+/* A change's effect on cash, holding spending at your usual level so the numbers are simple to read:
+   how much more (or less) you'd have at the end of the plan. */
+function wiCash() { const rows = simulate(sum(MD.categories, c => c.avg), paychecks()); return { end: rows[rows.length - 1].bal, key: rows[rows.length - 1].key }; }
+function wiEffect(w) {
+  const was = w.on, now = wiCash(); w.on = !was; const other = wiCash(); w.on = was;
+  return { d: was ? now.end - other.end : other.end - now.end, key: now.key };
+}
+const wiAmt = c => `${money(Math.abs(c.d))} by ${keyLabel(c.key, true)}`;
+function renderWI() {
+  const el = $('wiPanel'); if (!el) return;
+  const list = MD.whatifs || [], on = list.filter(w => w.on);
+  const M = model(), n = M.rows.length;
+  WI_SKIP = 'all'; const off = snapshot(), cOff = wiCash(); WI_SKIP = null; const cOn = wiCash();
+  const dS = avgSafe(M.sol, n) - avgSafe(off.sol, n), dEnd = cOn.end - cOff.end, endKey = cOn.key;
+  const eff = w => { const e = wiEffect(w); if (Math.abs(e.d) < 5) return `<em>about no change</em>`;
+    return `<em class="${e.d > 0 ? 'good' : 'bad'}">${w.on ? '' : 'would '}${e.d > 0 ? 'add' : 'cost'} ${wiAmt(e)}</em>`; };
+  el.innerHTML = `<div class="ph"><h2>What if… ${ibtn('whatif')}</h2><button class="aside linkb" id="wiAdd">+ Add a change</button></div>
+    ${list.length ? list.map((w, i) => `<div class="wirow"><button class="wimid" data-wie="${i}"><b>${esc(w.name)}</b><small>${esc(wiDesc(w))} · ${eff(w)}</small></button>
+      <label class="tg wisw" aria-label="Include ${esc(w.name)}"><input type="checkbox" data-wit="${i}" ${w.on ? 'checked' : ''}><i></i></label></div>`).join('')
+      : '<div class="muted small">No changes yet. Try a raise, a new bill, quitting a job or a summer sublet.</div>'}
+    <div class="wisum">${on.length
+      ? `With <b>${on.length}</b> change${on.length > 1 ? 's' : ''} on, you'd have <b class="${dEnd < 0 ? 'negc' : 'inc'}">${dEnd >= 0 ? '+' : '−'}${money(Math.abs(dEnd))}</b> by the end of ${esc(keyLabel(endKey, true))} at your usual spending${M.sol.feasible && off.sol.feasible ? `, and safe to spend moves <b>${phaseText(off.sol)} → ${phaseText(M.sol)}</b>/mo` : ''}.${!M.sol.feasible ? ' <span class="negc">The plan misses your floor or end goal with these on.</span>' : ''}`
+      : 'All changes are off, so the plan above is your current path. Flip one on to see the difference.'}</div>`;
+  $('wiAdd').onclick = () => { const t = parseDay(MD.today); editWI({ on: true, name: '', type: 'Expense', amount: 0, job: 'crew', repeat: 'Monthly', start: mkey(new Date(t.getFullYear(), t.getMonth() + 1, 1)), end: '', note: '' }, true); };
+  el.querySelectorAll('[data-wie]').forEach(b => b.onclick = () => editWI(list[+b.dataset.wie]));
+  el.querySelectorAll('[data-wit]').forEach(c => c.onchange = () => { const w = list[+c.dataset.wit]; w.on = c.checked; invalidate();
+    if (P.view === 'overview') overviewOutputs();
+    google.script.run.withFailureHandler(e => toast(e.message)).apiWhatIf(sess(), 'toggle', { id: w.id, on: w.on }); });
+}
+function editWI(w, isNew) {
+  const sh = $('edSheet'), st = { ...w };
+  const draw = () => {
+    const hrs = st.type === 'Hours', once = !hrs && st.repeat === 'Once';
+    sh.innerHTML = `<div class="grab"></div><div class="sheet-top"><button data-x="cancel">Cancel</button><h3>${isNew ? 'New what-if' : 'Edit what-if'}</h3><button data-x="save">Save</button></div>
+      <input class="field" id="wName" placeholder="${hrs ? 'e.g. Quit the CBEY job' : st.type === 'Income' ? 'e.g. Raise at CREW' : 'e.g. Rent goes up'}" value="${esc(st.name)}" style="margin-top:8px">
+      <div class="seg glass" style="margin-top:4px">${[['Income', 'Income'], ['Expense', 'Expense'], ['Hours', 'Job hours']].map(([k, l]) => `<button data-ty="${k}" class="${st.type === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+      ${hrs ? `<div class="lrow"><span>Job</span><select id="wJob" class="field" style="width:auto;margin:0">${Object.entries(JOBNAME).map(([k, l]) => `<option value="${k}" ${st.job === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+        <div class="lrow"><span>Hours per week<small>0 = quit. Runs through the real paycheck math.</small></span><span class="money-in"><input class="num" id="wAmt" inputmode="decimal" value="${st.amount}" style="width:80px"><span>h</span></span></div>`
+      : `<div class="lrow"><span>Amount</span><span class="money-in"><span>$</span><input class="num" id="wAmt" inputmode="decimal" value="${st.amount || ''}" placeholder="0"></span></div>
+        <div class="seg glass" style="grid-template-columns:1fr 1fr">${[['Monthly', 'Every month'], ['Once', 'One time']].map(([k, l]) => `<button data-rp="${k}" class="${st.repeat === k ? 'on' : ''}">${l}</button>`).join('')}</div>`}
+      <div class="lrow"><span>${once ? 'Month' : 'Starts'}</span><select id="wStart" class="field" style="width:auto;margin:0">${monthOpts(st.start)}</select></div>
+      ${once ? '' : `<div class="lrow"><span>Ends<small>leave on “No end” if it keeps going</small></span><select id="wEnd" class="field" style="width:auto;margin:0"><option value="">No end</option>${monthOpts(st.end)}</select></div>`}
+      <div id="wEffect" class="changes"></div>
+      ${!isNew ? '<button class="save ghost danger" data-x="del">Delete</button>' : ''}`;
+    sh.querySelectorAll('[data-ty]').forEach(b => b.onclick = () => { read(); st.type = b.dataset.ty; if (st.type === 'Hours') { st.repeat = 'Monthly'; st.amount = st.amount > 60 ? 0 : st.amount; } draw(); });
+    sh.querySelectorAll('[data-rp]').forEach(b => b.onclick = () => { read(); st.repeat = b.dataset.rp; draw(); });
+    sh.querySelectorAll('input,select').forEach(x => x.oninput = x.onchange = () => { read(); effect(); });
+    sh.querySelector('[data-x=cancel]').onclick = closeEd;
+    sh.querySelector('[data-x=save]').onclick = save;
+    const del = sh.querySelector('[data-x=del]');
+    if (del) del.onclick = () => { MD.whatifs = MD.whatifs.filter(x => x !== w); closeEd(); refreshAll();
+      google.script.run.withSuccessHandler(() => toast('Removed from What If tab')).withFailureHandler(e => toast(e.message)).apiWhatIf(sess(), 'delete', w); };
+    effect();
+  };
+  const read = () => { st.name = $('wName').value.trim(); st.amount = Math.max(0, parseFloat(($('wAmt').value || '').replace(/[^0-9.]/g, '')) || 0);
+    st.start = $('wStart').value; st.end = $('wEnd') ? $('wEnd').value : ''; if (st.end && st.end < st.start) st.end = st.start; if ($('wJob')) st.job = $('wJob').value; };
+  const effect = () => {
+    const keep = MD.whatifs, before = model(), n = before.rows.length;
+    MD.whatifs = keep.filter(x => x !== w).concat([{ ...st, on: true, id: st.id || 'tmp' }]); invalidate();
+    const after = model(); MD.whatifs = keep.filter(x => x !== w); invalidate(); const none = model(); MD.whatifs = keep; invalidate();
+    const keep2 = MD.whatifs; MD.whatifs = keep2.filter(x => x !== w); const cNone = wiCash(); MD.whatifs = keep2.filter(x => x !== w).concat([{ ...st, on: true, id: 'tmp' }]); const cWith = wiCash(); MD.whatifs = keep2;
+    const dc = cWith.end - cNone.end, endChip = Math.abs(dc) >= 5 ? `<span class="delta ${dc < 0 ? 'bad' : 'good'}">${dc < 0 ? '−' : '+'}${money(Math.abs(dc))} savings by ${esc(keyLabel(cWith.key, true))}</span>` : '<span class="delta">No change to savings</span>';
+    $('wEffect').innerHTML = endChip + (none.sol.feasible && after.sol.feasible
+      ? `<span class="delta ${avgSafe(after.sol, n) < avgSafe(none.sol, n) - 1 ? 'bad' : 'good'}">Safe spending ${phaseText(none.sol)} → ${phaseText(after.sol)}/mo</span>`
+      : none.sol.feasible ? '<span class="delta bad">With this on, the plan can’t keep your savings floor or end goal.</span>' : '');
+  };
+  const save = () => { read();
+    if (!st.name) { toast('Give it a name'); return; }
+    if (st.type !== 'Hours' && !st.amount) { toast('Add an amount'); return; }
+    if (isNew) { st.id = 'new' + Date.now(); MD.whatifs = (MD.whatifs || []).concat([st]); } else Object.assign(w, st);
+    const ref = isNew ? st : w; closeEd(); refreshAll();
+    google.script.run.withSuccessHandler(r => { ref.id = r.id; toast('Saved to What If tab'); }).withFailureHandler(e => toast(e.message)).apiWhatIf(sess(), 'save', { ...ref, id: isNew ? '' : ref.id }); };
+  draw(); openEd();
 }
 
 const FIXED_CATS = ['Rent & Utilities', 'Subscriptions'];
@@ -1603,13 +1735,13 @@ function monthDetail(key) {
     { av: logoAv('sas', 'xs'), label: 'Yale · SAS', sub: `${yale.length} checks · ${+sum(yale, p => p.h.sas).toFixed(1)} h`, amount: m.sas },
     { av: logoAv('cbey', 'xs'), label: 'Yale · CBEY', sub: `${yale.length} checks · ${+sum(yale, p => p.h.cbey).toFixed(1)} h`, amount: m.cbey },
     { av: logoAv('crew', 'xs'), label: 'CREW Carbon', sub: `${crew.length} check${crew.length === 1 ? '' : 's'} · ${+sum(crew, p => p.h.crew).toFixed(1)} h`, amount: m.crew }
-  ].filter(l => l.amount > 0).concat(key === cur ? [] : m.otherLines.map(l => ({ ...l, label: l.item, sub: 'Plan tab · tap to edit' })));
+  ].filter(l => l.amount > 0).concat(key === cur ? [] : m.otherLines.map(l => ({ ...l, label: l.item, sub: l.wi ? 'What if · Plan › Overview' : l.mc ? 'Months page' : 'Plan tab · tap to edit' })));
   const { rows: split } = splitRows(r.safe);
   const catLines = split.map(s => {
     const spent = key === cur ? (MD.categories.find(c => c.name === s.c.name) || {}).spent || 0 : 0;
     return { av: avatarFor(s.c.name, '', 'xs'), label: s.c.name, sub: key === cur ? `${money(spent)} spent of ${money(s.amt)}` : (s.fixed ? 'fixed' : `${money(s.amt * 12 / 52)}/wk`), amount: key === cur ? Math.max(0, s.amt - spent) : s.amt };
   });
-  const oneLines = m.oneoffLines.map(l => ({ ...l, em: '📌', label: l.item, sub: 'Plan tab · tap to edit' })).concat(m.goals.map(g => ({ em: '🎯', label: g.name + (g.payOf > 1 ? ` (${g.payN} of ${g.payOf})` : ''), sub: g.payOf > 1 ? 'Goal payment · tap in Savings to edit' : 'Goal due · tap in Savings to edit', amount: g.payAmt })));
+  const oneLines = m.oneoffLines.map(l => ({ ...l, em: l.wi ? '🔀' : '📌', label: l.item, sub: l.wi ? 'What if · Plan › Overview' : l.mc ? 'Months page' : 'Plan tab · tap to edit' })).concat(m.goals.map(g => ({ em: '🎯', label: g.name + (g.payOf > 1 ? ` (${g.payN} of ${g.payOf})` : ''), sub: g.payOf > 1 ? 'Goal payment · tap in Savings to edit' : 'Goal due · tap in Savings to edit', amount: g.payAmt })));
   el.innerHTML = `<section class="glass panel"><div class="eyebrow">${esc(keyLong(key))} · projected</div>
       <div class="kv3"><div><span>Income</span><b class="num inc">+${money(r.job + r.other)}</b></div><div><span>Out</span><b class="num">−${money(r.everyday + r.oneoff + r.goals)}</b></div><div><span>Net</span><b class="num ${r.bal - r.start < 0 ? 'negc' : 'inc'}">${money(r.bal - r.start)}</b></div></div>
       <div class="balrow"><span>Savings</span><b class="num">${money(r.start)}</b><span>→</span><b class="num ${r.bal < IN.cushion ? 'negc' : ''}">${money(r.bal)}</b></div></section>
@@ -1972,6 +2104,171 @@ function editUpcoming(it) {
 }
 
 /* ---------- tabs ---------- */
+/* ---------- Months: one card per month, swipe sideways. Each month's closing is the next month's opening.
+   Tap a card to open it, change any line, add income or expenses, then Done folds it back into the row.
+   Edits save to the Month Cards tab. Past months show what Transactions recorded. ---------- */
+const FL = { key: null, edit: null, draft: null };
+const flCur = () => mkey(parseDay(MD.today));
+function mcSrc(key) {
+  const d = FL.draft;
+  if (d && (key === d.key || (d.later && key > d.key))) return d.lines;
+  return ((MD && MD.monthCards) || []).filter(x => x.month === key);
+}
+function mcLines(key, type) {
+  if (!MD) return [];
+  const cats = new Set((MD.categories || []).map(c => c.name));
+  return mcSrc(key).filter(x => x.type === type && !(type === 'Expense' && cats.has(x.line))).map(x => ({ item: x.line, amount: x.amount, kind: type, mc: true, note: x.note || 'Months page' }));
+}
+function catPlan(key) {
+  const src = mcSrc(key), cur = flCur();
+  return MD.categories.map(c => { const o = src.find(x => x.type === 'Expense' && x.line === c.name);
+    return { name: c.name, usual: Math.round(c.avg), amount: o ? o.amount : Math.round(c.avg), over: !!o, spent: key === cur ? c.spent : 0 }; })
+    .filter(c => c.amount > 0 || c.over || c.spent > 0 || c.usual > 0);
+}
+function flowCards() {
+  invalidate();
+  const M = model(), cur = flCur(), out = [];
+  const past = [...new Set(TXS.map(x => mkey(x.d)))].filter(k => k < cur).sort().slice(-4);
+  past.forEach(k => {
+    const tx = TXS.filter(x => mkey(x.d) === k), g = kind => { const o = {}; tx.filter(x => x.k === kind).forEach(x => o[x.c || 'Other'] = (o[x.c || 'Other'] || 0) + x.a);
+      return Object.entries(o).sort((a, b) => b[1] - a[1]).map(([name, amount]) => ({ name, amount })); };
+    const inc = g('Income'), exp = g('Expense'), tin = sum(inc, x => x.amount), tout = sum(exp, x => x.amount);
+    out.push({ key: k, kind: 'past', inc, exp, tin, tout, net: tin - tout });
+  });
+  let bal = MD.cash.after || 0;
+  M.rows.forEach(r => {
+    const k = r.key, m = r.m, now = k === cur;
+    const jobs = [['sas', 'Yale · SAS', m.sas], ['cbey', 'Yale · CBEY', m.cbey], ['crew', 'CREW Carbon', m.crew]].filter(j => j[2] > 0).map(([id, name, amount]) => ({ id, name, amount }));
+    const other = now ? m.otherLines.filter(l => l.mc) : m.otherLines;
+    const cats = catPlan(k), catOut = sum(cats, c => now ? Math.max(0, c.amount - c.spent) : c.amount);
+    const goals = m.goals.map(g => ({ name: g.name + (g.payOf > 1 ? ` (${g.payN} of ${g.payOf})` : ''), amount: g.payAmt }));
+    const tin = sum(jobs, j => j.amount) + sum(other, l => l.amount), tout = catOut + sum(m.oneoffLines, l => l.amount) + sum(goals, g => g.amount);
+    const open = bal; bal += tin - tout; const interest = bal > 0 ? bal * MD.apy / 12 : 0; bal += interest;
+    out.push({ key: k, kind: now ? 'now' : 'plan', open, close: bal, tin, tout, jobs, other, cats, catOut, one: m.oneoffLines, goals, interest, pays: m.pays });
+  });
+  return out;
+}
+const flTag = c => c.kind === 'past' ? 'Actual' : c.kind === 'now' ? 'This month' : 'Plan';
+function flCardHTML(c) {
+  const top = c.kind === 'past' ? c.exp.slice(0, 4).map(x => [x.name, -x.amount])
+    : c.jobs.map(j => [j.name, j.amount]).concat(c.other.map(l => [l.item, l.amount])).slice(0, 2)
+      .concat(c.cats.slice().sort((a, b) => b.amount - a.amount).slice(0, 3).map(x => [x.name, -x.amount]));
+  const hi = Math.max(c.tin, c.tout, 1);
+  return `<button class="mcard glass ${c.kind}" data-k="${c.key}">
+    <span class="mc-top"><span class="mc-m">${esc(keyLong(c.key))}</span><span class="mc-tag">${flTag(c)}</span></span>
+    <span class="mc-lab">${c.kind === 'past' ? 'Net for the month' : 'Cash at the end of the month'}</span>
+    <span class="mc-big num ${(c.kind === 'past' ? c.net : c.close) < 0 ? 'negc' : ''}">${money(c.kind === 'past' ? c.net : c.close)}</span>
+    <span class="mc-flow">${c.kind === 'past' ? '' : `Starts ${money(c.open)} · `}<span class="inc">+${money(c.tin)}</span> in · −${money(c.tout)} out</span>
+    <span class="mc-bars"><i style="width:${c.tin / hi * 100}%;background:var(--s3)"></i><i style="width:${c.tout / hi * 100}%;background:var(--s2)"></i></span>
+    <span class="mc-lines">${top.map(([n, a]) => `<span class="mc-ln"><span>${EMOJI[n] || (a > 0 ? '💵' : '•')} ${esc(n)}</span><b class="num ${a > 0 ? 'inc' : ''}">${a > 0 ? '+' : '−'}${money(Math.abs(a))}</b></span>`).join('')}</span>
+    <span class="mc-hint">${c.kind === 'past' ? 'Tap to see every line' : 'Tap to edit'}</span></button>`;
+}
+function renderFlow() {
+  const el = $('s-flow'); if (!el) return;
+  if (!MD || !D) { el.innerHTML = '<div class="sk" style="height:380px;border-radius:26px"></div>'; return; }
+  if (MD.error) { el.innerHTML = `<div class="glass err">${esc(MD.error)}</div>`; return; }
+  const cards = flowCards();
+  if (FL.edit) return renderFlowEdit(cards);
+  const plan = cards.filter(c => c.kind !== 'past'), low = plan.reduce((a, c) => c.close < a.close ? c : a, plan[0]);
+  el.innerHTML = `<div class="mcar" id="mcar">${cards.map(flCardHTML).join('')}</div>
+    <div class="mchips" id="flChips">${cards.map(c => `<button data-j="${c.key}" class="${c.kind === 'past' ? 'past' : ''}">${keyLabel(c.key, c.key.endsWith('-01'))} <span class="num">${c.kind === 'past' ? (c.net >= 0 ? '+' : '−') + money(Math.abs(c.net)) : money(c.close)}</span></button>`).join('')}</div>
+    <section class="glass panel"><div class="ph"><h2>Cash month by month</h2><span class="aside">end of each month</span></div><div class="chart" id="flChart"></div>
+      <p class="small muted" style="margin:10px 0 0">Lowest point <b style="color:var(--ink)">${money(low.close)}</b> at the end of ${esc(keyLong(low.key))}. Each month starts where the one before ended, so a change in any month carries forward. Everyday categories use your usual spending until you change them.</p></section>`;
+  const car = $('mcar');
+  car.querySelectorAll('.mcard').forEach(b => b.onclick = () => openFlowEdit(b.dataset.k));
+  $('flChips').querySelectorAll('[data-j]').forEach(b => b.onclick = () => flScrollTo(b.dataset.j, true));
+  car.onscroll = () => { clearTimeout(car._t); car._t = setTimeout(() => { const i = Math.round(car.scrollLeft / (car.firstElementChild.offsetWidth + 12)); const c = cards[Math.max(0, Math.min(cards.length - 1, i))]; FL.key = c.key; flMarkChip(); }, 80); };
+  drawFlowChart(plan);
+  requestAnimationFrame(() => flScrollTo(FL.key || flCur(), false));
+}
+function flMarkChip() { const ch = $('flChips'); if (!ch) return; ch.querySelectorAll('[data-j]').forEach(b => { const on = b.dataset.j === FL.key; b.classList.toggle('on', on); if (on) b.scrollIntoView({ block: 'nearest', inline: 'center' }); }); }
+function flScrollTo(key, smooth) {
+  const car = $('mcar'); if (!car) return; const card = car.querySelector(`[data-k="${key}"]`); if (!card) return;
+  car.scrollTo({ left: card.offsetLeft - (car.clientWidth - card.offsetWidth) / 2, behavior: smooth ? 'smooth' : 'auto' }); FL.key = key; flMarkChip();
+}
+function drawFlowChart(plan) {
+  const box = $('flChart'); if (!box || !plan.length) return;
+  const w = box.clientWidth || 320, h = 130, padL = 46, padB = 22, padT = 8, vals = plan.map(c => c.close), n = vals.length;
+  const lo = Math.min(0, ...vals), hi = niceMax(Math.max(...vals, 1) * 1.05), x = i => padL + (w - padL - 8) * i / Math.max(1, n - 1), y = v => padT + (h - padT - padB) * (1 - (v - lo) / (hi - lo));
+  const every = Math.ceil(n / 6);
+  box.innerHTML = svgEl(w, h, `${[lo, (lo + hi) / 2, hi].map(v => `<line x1="${padL}" x2="${w}" y1="${y(v)}" y2="${y(v)}" stroke="rgba(255,255,255,.06)"/><text x="${padL - 8}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="var(--ink3)">${money(v)}</text>`).join('')}
+    <path d="${vals.map((v, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1)).join(' ')}" fill="none" stroke="var(--s1)" stroke-width="2.5"/>
+    ${vals.map((v, i) => `<circle cx="${x(i)}" cy="${y(v)}" r="3.5" fill="var(--s1)"/>`).join('')}
+    <line class="cross" y1="${padT}" y2="${h - padB}" stroke="rgba(255,255,255,.35)" style="opacity:0"/>
+    ${plan.map((c, i) => i % every === 0 ? `<text x="${x(i)}" y="${h - 4}" text-anchor="${i === 0 ? 'start' : 'middle'}" font-size="11" fill="var(--ink3)">${esc(keyLabel(c.key, i === 0 || c.key.endsWith('-01')))}</text>` : '').join('')}`);
+  attachTip(box, w, n, x, i => `<b>${esc(keyLong(plan[i].key))}</b>${money(vals[i])} at month end`, i => flScrollTo(plan[i].key, true));
+}
+function openFlowEdit(key) {
+  FL.edit = key; FL.key = key;
+  FL.draft = { key, later: false, dirty: false, lines: mcSrc(key).map(x => ({ type: x.type, line: x.line, amount: x.amount, note: x.note || '' })) };
+  renderFlow(); window.scrollTo({ top: 0 });
+}
+function flLine(label, sub, amount, sign, extra) {
+  return `<div class="fl-ln"><span class="fl-l">${EMOJI[label] || (sign > 0 ? '💵' : '•')}<span>${esc(label)}${sub ? `<small>${sub}</small>` : ''}</span></span>${extra || `<b class="num ${sign > 0 ? 'inc' : ''}">${sign > 0 ? '+' : '−'}${money(Math.abs(amount))}</b>`}</div>`;
+}
+const flIn = (attr, v, ph) => `<span class="money-in"><span>$</span><input class="num" inputmode="decimal" ${attr} value="${v === '' || v == null ? '' : +(+v).toFixed(2)}" placeholder="${ph || '0'}"></span>`;
+function renderFlowEdit(cards) {
+  const el = $('s-flow'), i = cards.findIndex(c => c.key === FL.edit), c = cards[i];
+  if (!c) { FL.edit = null; FL.draft = null; return renderFlow(); }
+  const prev = cards[i - 1], next = cards[i + 1], d = FL.draft, cats = new Set(MD.categories.map(x => x.name));
+  const nav = `<div class="pnav"><button id="flPrev" ${prev ? '' : 'disabled'} aria-label="Previous month">‹</button><span>${esc(keyLong(c.key))} <span class="mc-tag">${flTag(c)}</span></span><button id="flNext" ${next ? '' : 'disabled'} aria-label="Next month">›</button></div>`;
+  if (c.kind === 'past') {
+    el.innerHTML = `${nav}<section class="glass panel"><div class="kv3" style="margin:0"><div><span>Income</span><b class="num inc">+${money(c.tin)}</b></div><div><span>Spent</span><b class="num">−${money(c.tout)}</b></div><div><span>Net</span><b class="num ${c.net < 0 ? 'negc' : 'inc'}">${money(c.net)}</b></div></div>
+      <p class="small muted" style="margin:10px 0 0">What Transactions recorded. Change a past month by editing its rows in the sheet.</p></section>
+      <section class="glass panel"><div class="ph"><h2>Income</h2></div>${c.inc.map(x => flLine(x.name, '', x.amount, 1)).join('') || '<div class="muted small">None recorded.</div>'}</section>
+      <section class="glass panel"><div class="ph"><h2>Spending</h2></div>${c.exp.map(x => flLine(x.name, '', x.amount, -1)).join('') || '<div class="muted small">None recorded.</div>'}</section>
+      <button class="save" id="flDone">Done</button>`;
+  } else {
+    const now = c.kind === 'now', extras = t => d.lines.map((l, j) => ({ l, j })).filter(({ l }) => l.type === t && !(t === 'Expense' && cats.has(l.line)));
+    el.innerHTML = `${nav}
+      <section class="glass panel fl-head"><div class="balrow" style="margin:0"><span>Starts with</span><b class="num" id="flOpen">${money(c.open)}</b><span class="small">${prev ? (prev.kind === 'past' ? 'cash today' : `end of ${esc(keyLabel(prev.key))}`) : 'cash today'}</span></div>
+        <div class="mc-lab" style="margin-top:12px">Cash at the end of ${esc(keyLong(c.key))}</div><div class="hero-num num" id="flClose">${money(c.close)}</div>
+        <div class="kv3"><div><span>In</span><b class="num inc" id="flTin">+${money(c.tin)}</b></div><div><span>Out</span><b class="num" id="flTout">−${money(c.tout)}</b></div><div><span>Next month starts</span><b class="num" id="flNextOpen">${money(c.close)}</b></div></div></section>
+      <section class="glass panel"><div class="ph"><h2>Income</h2></div>
+        ${c.jobs.map(j => flLine(j.name, `${c.pays.filter(p => j.id === 'crew' ? p.employer === 'crew' : p.employer === 'yale').length} paychecks · <a class="linkb" data-hours="1">change hours</a>`, j.amount, 1)).join('')}
+        ${c.other.filter(l => !l.mc).map(l => flLine(l.item, l.wi ? 'What if · Plan' : 'Plan tab', l.amount, 1)).join('')}
+        ${extras('Income').map(({ l, j }) => `<div class="fl-ln fl-edit"><input class="field" data-ln="${j}" value="${esc(l.line)}" placeholder="What is it?">${flIn(`data-la="${j}"`, l.amount)}<button class="sx" data-lx="${j}" aria-label="Remove">✕</button></div>`).join('')}
+        <button class="addln" data-addl="Income">+ Add income</button></section>
+      <section class="glass panel"><div class="ph"><h2>Spending</h2><span class="aside">${now ? 'planned for the month · spent so far' : 'usual amount unless you change it'}</span></div>
+        ${c.cats.map(x => `<div class="fl-ln"><span class="fl-l">${EMOJI[x.name] || '•'}<span>${esc(x.name)}<small>${now ? `${money(x.spent)} spent so far · ` : ''}usual ${money(x.usual)}${x.over ? ' · <span class="upc">changed</span>' : ''}</small></span></span>${flIn(`data-cat="${esc(x.name)}"`, x.amount)}</div>`).join('')}
+        ${extras('Expense').map(({ l, j }) => `<div class="fl-ln fl-edit"><input class="field" data-ln="${j}" value="${esc(l.line)}" placeholder="What is it?">${flIn(`data-la="${j}"`, l.amount)}<button class="sx" data-lx="${j}" aria-label="Remove">✕</button></div>`).join('')}
+        ${c.one.filter(l => !l.mc).map(l => flLine(l.item, l.wi ? 'What if · Plan' : 'Plan tab', l.amount, -1)).join('')}
+        ${c.goals.map(g => flLine(g.name, 'Goal · edit in Savings', g.amount, -1)).join('')}
+        <button class="addln" data-addl="Expense">+ Add expense</button></section>
+      <section class="glass panel" style="padding:4px 18px"><label class="tg" style="border:0">Use this month's changes for every later month too<input type="checkbox" id="flLater" ${d.later ? 'checked' : ''}><i></i></label></section>
+      <button class="save" id="flDone">Done</button>`;
+    const upd = () => { d.dirty = true; const cs = flowCards(), k = cs.find(x => x.key === c.key);
+      $('flOpen').textContent = money(k.open); $('flClose').textContent = money(k.close); $('flClose').classList.toggle('negc', k.close < 0);
+      $('flTin').textContent = '+' + money(k.tin); $('flTout').textContent = '−' + money(k.tout); $('flNextOpen').textContent = money(k.close); };
+    const num = v => Math.max(0, parseFloat(String(v).replace(/[^0-9.]/g, '')) || 0);
+    el.querySelectorAll('[data-cat]').forEach(inp => inp.oninput = () => { const n = inp.dataset.cat, v = num(inp.value), cur = MD.categories.find(x => x.name === n);
+      d.lines = d.lines.filter(l => !(l.type === 'Expense' && l.line === n));
+      if (inp.value.trim() !== '' && Math.round(v) !== Math.round(cur.avg)) d.lines.push({ type: 'Expense', line: n, amount: v, note: '' });
+      upd(); });
+    el.querySelectorAll('[data-la]').forEach(inp => inp.oninput = () => { d.lines[+inp.dataset.la].amount = num(inp.value); upd(); });
+    el.querySelectorAll('[data-ln]').forEach(inp => inp.oninput = () => { d.lines[+inp.dataset.ln].line = inp.value; d.dirty = true; });
+    el.querySelectorAll('[data-lx]').forEach(b => b.onclick = () => { d.lines.splice(+b.dataset.lx, 1); d.dirty = true; renderFlow(); });
+    el.querySelectorAll('[data-addl]').forEach(b => b.onclick = () => { d.lines.push({ type: b.dataset.addl, line: '', amount: 0, note: '' }); d.dirty = true; renderFlow();
+      const ins = el.querySelectorAll('[data-ln]'); if (ins.length) ins[ins.length - 1].focus(); });
+    el.querySelectorAll('[data-hours]').forEach(a => a.onclick = e => { e.preventDefault(); flCommit(); openPlan('months', c.key); });
+    $('flLater').onchange = e => { d.later = e.target.checked; d.dirty = true; upd(); };
+  }
+  $('flDone').onclick = () => { flCommit(); FL.edit = null; renderFlow(); };
+  $('flPrev').onclick = () => { flCommit(); openFlowEdit(prev.key); };
+  $('flNext').onclick = () => { flCommit(); openFlowEdit(next.key); };
+  swipe(el, dir => { const t = dir > 0 ? next : prev; if (t) { flCommit(); openFlowEdit(t.key); } });
+}
+/* fold the open card's edits into MD and save them to the Month Cards tab */
+function flCommit() {
+  const d = FL.draft; FL.draft = null;
+  if (!d || !d.dirty) return;
+  const lines = d.lines.filter(l => String(l.line || '').trim() && (l.amount || MD.categories.some(c => c.name === l.line))).map(l => ({ ...l, line: String(l.line).trim() }));
+  const months = d.later ? horizonKeys().filter(k => k >= d.key) : [d.key], set = new Set(months);
+  MD.monthCards = (MD.monthCards || []).filter(x => !set.has(x.month)).concat(months.flatMap(k => lines.map(l => ({ ...l, month: k }))));
+  invalidate(); if (S.tab !== 'flow') refreshAll();
+  google.script.run.withSuccessHandler(() => toast(`Saved ${months.length > 1 ? months.length + ' months' : keyLong(d.key)} to Month Cards tab`)).withFailureHandler(e => toast(e.message))
+    .apiMonthCards(sess(), months.map(k => ({ month: k, lines })));
+}
 function go(tab) {
   if (S.card != null) selectCard(null);
   S.tab = tab;
@@ -1979,6 +2276,7 @@ function go(tab) {
   document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === 's-' + tab));
   if (D) setHeader();
   window.scrollTo({ top: 0 });
+  if (tab === 'flow' && D) renderFlow();
   if (tab === 'activity' && D) renderActivity();
   if (tab === 'plan' && D) renderPlan();
   if (tab === 'savings' && D) renderSavings();
