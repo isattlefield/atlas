@@ -730,7 +730,7 @@ const INFO = {
   path: ['Savings path', `<p>Each line is your <b>total cash</b> (checking + savings, minus what you owe on cards) at the end of each month.</p>
     <ul><li><b style="color:var(--s1)">Blue</b>: you spend exactly the safe amount.</li><li><b style="color:var(--s2)">Orange</b>: you keep spending like your last 3 months.</li>
     <li><b>Gray</b>: the projection already on your Plan tab.</li><li><b style="color:var(--bad)">Red dashes</b>: your floor.</li></ul>
-    <p><b>Assumptions</b></p><ul><li>Starts from today's "Cash after cards" on the Accounts tab.</li><li>Income = every projected paycheck (season hours, your calendar shifts, any edits), calibrated to your real paystubs, plus other income lines on the Plan tab.</li>
+    <p><b>Assumptions</b></p><ul><li>Starts from today's "Cash after cards" on the Accounts tab.</li><li>Income = the job and other income lines on the Plan tab (your Financials numbers). Months the Plan tab doesn't cover yet use projected paychecks from season hours.</li>
     <li>Out = everyday spending + Plan-tab one-offs + goals. Card payments aren't counted twice.</li><li>Interest at your HYS rate on any positive balance.</li></ul>`],
   split: ['Safe split', `<p>How the safe amount divides across your categories.</p><ul><li><b>Rent & Utilities</b> and <b>Subscriptions</b> stay fixed at what they usually cost.</li>
     <li>Everything else keeps its usual share of your spending (last 3 months) and is scaled up or down together so the total equals the safe amount.</li></ul><p>“Cut $X” is how far below your usual that category would need to be.</p>`],
@@ -1314,6 +1314,7 @@ function yaleCheck(h) {   // h: { sas, cbey, student }
 function crewNet(hours) { const r = crewRaw(hours), corr = corrFor(calibration().crew, r.gross); return { ...r, adj: corr, net: Math.max(0, r.net + corr) }; }
 
 function calHours(job, start, end) {
+  return null;   // calendar shifts no longer drive pay: the Plan tab (from Financials) does
   const sh = MD.shifts.filter(s => { const d = parseDay(s.date); return s.job === job && d >= start && d <= end; });
   return sh.length ? { hours: sum(sh, s => s.hours), n: sh.length } : null;
 }
@@ -1366,12 +1367,28 @@ function paychecks() {
   return out.sort((a, b) => a.date - b.date || (a.employer < b.employer ? 1 : -1));
 }
 const CARDPAY = /card payment|chase card|chase credit|apple card pay|amazon\/chase/i;
+/* Income and everyday spending come from the Plan tab (the Financials model) wherever it has lines for a month.
+   The paycheck engine only fills months the Plan tab doesn't cover yet. */
+const JOB_YALE = 'Yale', JOB_CREW = 'CREW Carbon', JOB_NAMES = [JOB_YALE, JOB_CREW];
+const normName = s => String(s || '').replace(/\s+/g, ' ').trim();
+function planJobs(key) { return MD.items.filter(i => i.month === key && i.cls === 'job'); }
+function planEveryday(key) {
+  const o = {}; MD.items.filter(i => i.month === key && i.cls === 'everyday').forEach(i => { const n = normName(i.item); o[n] = (o[n] || 0) + (+i.amount || 0); });
+  return Object.entries(o).map(([name, amount]) => ({ name, amount }));
+}
+function planEverydayTotal(key) { const p = planEveryday(key); return p.length ? sum(p, x => x.amount) : null; }
+function jobOverride(key, name) { const o = mcSrc(key).find(x => x.type === 'Income' && x.line === name); return o ? +o.amount || 0 : null; }
 function monthParts(key, pays) {
   const items = MD.items.filter(i => i.month === key);
-  const ps = pays.filter(p => mkey(p.date) === key);
+  const ps = pays.filter(p => mkey(p.date) === key), pj = planJobs(key), fromPlan = pj.length > 0;
+  let yale = fromPlan ? sum(pj.filter(i => !/crew/i.test(i.item)), i => +i.amount || 0) : null, crew = fromPlan ? sum(pj.filter(i => /crew/i.test(i.item)), i => +i.amount || 0) : sum(ps.filter(p => p.employer === 'crew'), p => p.net);
+  const oy = jobOverride(key, JOB_YALE), oc = jobOverride(key, JOB_CREW);
+  if (oy != null) yale = oy; if (oc != null) crew = oc;
+  const useYale = yale != null;
   return {
-    sas: sum(ps.filter(p => p.employer === 'yale'), p => p.net1), cbey: sum(ps.filter(p => p.employer === 'yale'), p => p.net2),
-    crew: sum(ps.filter(p => p.employer === 'crew'), p => p.net), pays: ps,
+    fromPlan, planJobLines: pj,
+    sas: useYale ? yale : sum(ps.filter(p => p.employer === 'yale'), p => p.net1), cbey: useYale ? 0 : sum(ps.filter(p => p.employer === 'yale'), p => p.net2),
+    crew, pays: ps,
     otherLines: items.filter(i => i.cls === 'other').concat(wiLines(key, 'Income'), mcLines(key, 'Income')),
     oneoffLines: items.filter(i => i.cls === 'oneoff' && !CARDPAY.test(i.item)).concat(wiLines(key, 'Expense'), mcLines(key, 'Expense')),
     goals: MD.goals.flatMap(g => { const ps = goalPays(g); return ps.map((p, i) => ({ ...g, payAmt: p.amount, payN: i + 1, payOf: ps.length, due: p.due })).filter(x => x.due === key); })
@@ -1496,7 +1513,8 @@ function planOverview() {
 }
 function overviewOutputs() {
   const M = model(), sol = M.sol, S = sol.S, pays = M.pays;
-  const paceS = sum(MD.categories, c => c.avg), safe = M.rows, pace = simulate(paceS, pays);
+  const avgS = sum(MD.categories, c => c.avg), keysH = horizonKeys(), paceArr = keysH.map(k => { const p = planEverydayTotal(k); return p == null ? avgS : p; });
+  const paceS = sum(paceArr, x => x) / paceArr.length, safe = M.rows, pace = simulate(i => paceArr[i], pays);
   const t = parseDay(MD.today), daysLeft = new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate() - t.getDate() + 1;
   const spentNow = sum(MD.categories, c => c.spent), leftNow = S - spentNow;
   const low = rows => rows.reduce((a, r) => r.bal < a.bal ? r : a, rows[0]);
@@ -1508,10 +1526,10 @@ function overviewOutputs() {
     <div class="stats3">
       <div><b class="num ${leftNow < 0 ? 'neg' : ''}">${money(leftNow)}</b><span>left in ${esc(keyLabel(mkey(t)))}</span></div>
       <div><b class="num">${money(Math.max(0, leftNow) / daysLeft)}</b><span>a day</span></div>
-      <div><b class="num">${money(paceS)}</b><span>your usual</span></div>
+      <div><b class="num">${money(paceS)}</b><span>your plan (avg)</span></div>
     </div>
     <div style="margin-top:14px">${sol.feasible
-      ? `<span class="status ${paceS <= S ? 'good' : 'bad'}">${paceS <= S ? '✓ Your usual spending fits' : `▲ Trim ${money(paceS - S)}/mo from your usual`}</span>`
+      ? `<span class="status ${paceS <= S ? 'good' : 'bad'}">${paceS <= S ? '✓ Your planned spending fits' : `▲ Trim ${money(paceS - S)}/mo from your plan`}</span>`
       : `<span class="status bad">! Even $0 of spending misses the floor, end goal or a goal date — loosen one</span>`}
       ${MD.goals.length ? `<span class="status" style="margin-left:6px;background:rgba(57,135,229,.16);color:var(--s1)">${MD.goals.length} goal${MD.goals.length > 1 ? 's' : ''} funded</span>` : ''}</div>
     <p class="small muted" style="margin:12px 0 0">Keeps savings above <b>${money(IN.cushion)}</b>, pays every goal and Plan-tab one-off on time, and ends ${esc(keyLabel(endKey, true))} with at least <b>${money(IN.goal)}</b>.</p>`;
@@ -1532,7 +1550,7 @@ function wiDesc(w) {
 const JOBNAME = { sas: 'SAS', cbey: 'CBEY', crew: 'CREW' };
 /* A change's effect on cash, holding spending at your usual level so the numbers are simple to read:
    how much more (or less) you'd have at the end of the plan. */
-function wiCash() { const rows = simulate(sum(MD.categories, c => c.avg), paychecks()); return { end: rows[rows.length - 1].bal, key: rows[rows.length - 1].key }; }
+function wiCash() { const avgS = sum(MD.categories, c => c.avg), ks = horizonKeys(); const rows = simulate(i => { const p = planEverydayTotal(ks[i]); return p == null ? avgS : p; }, paychecks()); return { end: rows[rows.length - 1].bal, key: rows[rows.length - 1].key }; }
 function wiEffect(w) {
   const was = w.on, now = wiCash(); w.on = !was; const other = wiCash(); w.on = was;
   return { d: was ? now.end - other.end : other.end - now.end, key: now.key };
@@ -1551,7 +1569,7 @@ function renderWI() {
       <label class="tg wisw" aria-label="Include ${esc(w.name)}"><input type="checkbox" data-wit="${i}" ${w.on ? 'checked' : ''}><i></i></label></div>`).join('')
       : '<div class="muted small">No changes yet. Try a raise, a new bill, quitting a job or a summer sublet.</div>'}
     <div class="wisum">${on.length
-      ? `With <b>${on.length}</b> change${on.length > 1 ? 's' : ''} on, you'd have <b class="${dEnd < 0 ? 'negc' : 'inc'}">${dEnd >= 0 ? '+' : '−'}${money(Math.abs(dEnd))}</b> by the end of ${esc(keyLabel(endKey, true))} at your usual spending${M.sol.feasible && off.sol.feasible ? `, and safe to spend moves <b>${phaseText(off.sol)} → ${phaseText(M.sol)}</b>/mo` : ''}.${!M.sol.feasible ? ' <span class="negc">The plan misses your floor or end goal with these on.</span>' : ''}`
+      ? `With <b>${on.length}</b> change${on.length > 1 ? 's' : ''} on, you'd have <b class="${dEnd < 0 ? 'negc' : 'inc'}">${dEnd >= 0 ? '+' : '−'}${money(Math.abs(dEnd))}</b> by the end of ${esc(keyLabel(endKey, true))} at your planned spending${M.sol.feasible && off.sol.feasible ? `, and safe to spend moves <b>${phaseText(off.sol)} → ${phaseText(M.sol)}</b>/mo` : ''}.${!M.sol.feasible ? ' <span class="negc">The plan misses your floor or end goal with these on.</span>' : ''}`
       : 'All changes are off, so the plan above is your current path. Flip one on to see the difference.'}</div>`;
   $('wiAdd').onclick = () => { const t = parseDay(MD.today); editWI({ on: true, name: '', type: 'Expense', amount: 0, job: 'crew', repeat: 'Monthly', start: mkey(new Date(t.getFullYear(), t.getMonth() + 1, 1)), end: '', note: '' }, true); };
   el.querySelectorAll('[data-wie]').forEach(b => b.onclick = () => editWI(list[+b.dataset.wie]));
@@ -1732,7 +1750,7 @@ function monthDetail(key) {
   const m = r.m, ps = m.pays, yale = ps.filter(p => p.employer === 'yale'), crew = ps.filter(p => p.employer === 'crew');
   const spentNow = key === cur ? sum(MD.categories, c => c.spent) : 0;
   const incLines = [
-    { av: logoAv('sas', 'xs'), label: 'Yale · SAS', sub: `${yale.length} checks · ${+sum(yale, p => p.h.sas).toFixed(1)} h`, amount: m.sas },
+    { av: logoAv('sas', 'xs'), label: m.fromPlan ? 'Yale (Plan tab)' : 'Yale · SAS', sub: m.fromPlan ? `${m.planJobLines.filter(x => !/crew/i.test(x.item)).length} checks on the Plan tab` : `${yale.length} checks · ${+sum(yale, p => p.h.sas).toFixed(1)} h`, amount: m.sas },
     { av: logoAv('cbey', 'xs'), label: 'Yale · CBEY', sub: `${yale.length} checks · ${+sum(yale, p => p.h.cbey).toFixed(1)} h`, amount: m.cbey },
     { av: logoAv('crew', 'xs'), label: 'CREW Carbon', sub: `${crew.length} check${crew.length === 1 ? '' : 's'} · ${+sum(crew, p => p.h.crew).toFixed(1)} h`, amount: m.crew }
   ].filter(l => l.amount > 0).concat(key === cur ? [] : m.otherLines.map(l => ({ ...l, label: l.item, sub: l.wi ? 'What if · Plan › Overview' : l.mc ? 'Months page' : 'Plan tab · tap to edit' })));
@@ -2116,11 +2134,14 @@ function mcSrc(key) {
 }
 function mcLines(key, type) {
   if (!MD) return [];
-  const cats = new Set((MD.categories || []).map(c => c.name));
-  return mcSrc(key).filter(x => x.type === type && !(type === 'Expense' && cats.has(x.line))).map(x => ({ item: x.line, amount: x.amount, kind: type, mc: true, note: x.note || 'Months page' }));
+  const cats = new Set(catNames(key));
+  return mcSrc(key).filter(x => x.type === type && !(type === 'Expense' && cats.has(x.line)) && !(type === 'Income' && JOB_NAMES.includes(x.line))).map(x => ({ item: x.line, amount: x.amount, kind: type, mc: true, note: x.note || 'Months page' }));
 }
+function catNames(key) { const p = planEveryday(key); return p.length ? p.map(x => x.name) : (MD.categories || []).map(c => c.name); }
 function catPlan(key) {
-  const src = mcSrc(key), cur = flCur();
+  const src = mcSrc(key), cur = flCur(), pe = planEveryday(key);
+  if (pe.length) return pe.map(c => { const o = src.find(x => x.type === 'Expense' && x.line === c.name);
+    return { name: c.name, usual: Math.round(c.amount), amount: o ? o.amount : c.amount, over: !!o, spent: 0, plan: true }; });
   return MD.categories.map(c => { const o = src.find(x => x.type === 'Expense' && x.line === c.name);
     return { name: c.name, usual: Math.round(c.avg), amount: o ? o.amount : Math.round(c.avg), over: !!o, spent: key === cur ? c.spent : 0 }; })
     .filter(c => c.amount > 0 || c.over || c.spent > 0 || c.usual > 0);
@@ -2138,9 +2159,11 @@ function flowCards() {
   let bal = MD.cash.after || 0;
   M.rows.forEach(r => {
     const k = r.key, m = r.m, now = k === cur;
-    const jobs = [['sas', 'Yale · SAS', m.sas], ['cbey', 'Yale · CBEY', m.cbey], ['crew', 'CREW Carbon', m.crew]].filter(j => j[2] > 0).map(([id, name, amount]) => ({ id, name, amount }));
+    const jobs = (m.cbey > 0 ? [['sas', 'Yale · SAS', m.sas], ['cbey', 'Yale · CBEY', m.cbey]] : [['sas', JOB_YALE, m.sas]]).concat([['crew', JOB_CREW, m.crew]])
+      .filter(j => j[2] > 0 || m.fromPlan).map(([id, name, amount]) => ({ id, name, amount, plan: m.fromPlan, n: m.fromPlan ? m.planJobLines.filter(i => id === 'crew' ? /crew/i.test(i.item) : !/crew/i.test(i.item)).length : m.pays.filter(p => id === 'crew' ? p.employer === 'crew' : p.employer === 'yale').length }));
     const other = now ? m.otherLines.filter(l => l.mc) : m.otherLines;
-    const cats = catPlan(k), catOut = sum(cats, c => now ? Math.max(0, c.amount - c.spent) : c.amount);
+    const cats = catPlan(k), spentNow = sum(MD.categories, c => c.spent);
+    const catOut = now && cats.length && cats[0].plan ? Math.max(0, sum(cats, c => c.amount) - spentNow) : sum(cats, c => now ? Math.max(0, c.amount - c.spent) : c.amount);
     const goals = m.goals.map(g => ({ name: g.name + (g.payOf > 1 ? ` (${g.payN} of ${g.payOf})` : ''), amount: g.payAmt }));
     const tin = sum(jobs, j => j.amount) + sum(other, l => l.amount), tout = catOut + sum(m.oneoffLines, l => l.amount) + sum(goals, g => g.amount);
     const open = bal; bal += tin - tout; const interest = bal > 0 ? bal * MD.apy / 12 : 0; bal += interest;
@@ -2173,7 +2196,7 @@ function renderFlow() {
   el.innerHTML = `<div class="mcar" id="mcar">${cards.map(flCardHTML).join('')}</div>
     <div class="mchips" id="flChips">${cards.map(c => `<button data-j="${c.key}" class="${c.kind === 'past' ? 'past' : ''}">${keyLabel(c.key, c.key.endsWith('-01'))} <span class="num">${c.kind === 'past' ? (c.net >= 0 ? '+' : '−') + money(Math.abs(c.net)) : money(c.close)}</span></button>`).join('')}</div>
     <section class="glass panel"><div class="ph"><h2>Cash month by month</h2><span class="aside">end of each month</span></div><div class="chart" id="flChart"></div>
-      <p class="small muted" style="margin:10px 0 0">Lowest point <b style="color:var(--ink)">${money(low.close)}</b> at the end of ${esc(keyLong(low.key))}. Each month starts where the one before ended, so a change in any month carries forward. Everyday categories use your usual spending until you change them.</p></section>`;
+      <p class="small muted" style="margin:10px 0 0">Lowest point <b style="color:var(--ink)">${money(low.close)}</b> at the end of ${esc(keyLong(low.key))}. Each month starts where the one before ended, so a change in any month carries forward. Income and spending come from your Plan tab (your Financials numbers) until you change them; months past the plan use your usual spending.</p></section>`;
   const car = $('mcar');
   car.querySelectorAll('.mcard').forEach(b => b.onclick = () => openFlowEdit(b.dataset.k));
   $('flChips').querySelectorAll('[data-j]').forEach(b => b.onclick = () => flScrollTo(b.dataset.j, true));
@@ -2210,7 +2233,7 @@ const flIn = (attr, v, ph) => `<span class="money-in"><span>$</span><input class
 function renderFlowEdit(cards) {
   const el = $('s-flow'), i = cards.findIndex(c => c.key === FL.edit), c = cards[i];
   if (!c) { FL.edit = null; FL.draft = null; return renderFlow(); }
-  const prev = cards[i - 1], next = cards[i + 1], d = FL.draft, cats = new Set(MD.categories.map(x => x.name));
+  const prev = cards[i - 1], next = cards[i + 1], d = FL.draft, cats = new Set(c.kind === 'past' ? [] : c.cats.map(x => x.name).concat(JOB_NAMES));
   const nav = `<div class="pnav"><button id="flPrev" ${prev ? '' : 'disabled'} aria-label="Previous month">‹</button><span>${esc(keyLong(c.key))} <span class="mc-tag">${flTag(c)}</span></span><button id="flNext" ${next ? '' : 'disabled'} aria-label="Next month">›</button></div>`;
   if (c.kind === 'past') {
     el.innerHTML = `${nav}<section class="glass panel"><div class="kv3" style="margin:0"><div><span>Income</span><b class="num inc">+${money(c.tin)}</b></div><div><span>Spent</span><b class="num">−${money(c.tout)}</b></div><div><span>Net</span><b class="num ${c.net < 0 ? 'negc' : 'inc'}">${money(c.net)}</b></div></div>
@@ -2219,18 +2242,19 @@ function renderFlowEdit(cards) {
       <section class="glass panel"><div class="ph"><h2>Spending</h2></div>${c.exp.map(x => flLine(x.name, '', x.amount, -1)).join('') || '<div class="muted small">None recorded.</div>'}</section>
       <button class="save" id="flDone">Done</button>`;
   } else {
-    const now = c.kind === 'now', extras = t => d.lines.map((l, j) => ({ l, j })).filter(({ l }) => l.type === t && !(t === 'Expense' && cats.has(l.line)));
+    const now = c.kind === 'now', extras = t => d.lines.map((l, j) => ({ l, j })).filter(({ l }) => l.type === t && !cats.has(l.line));
     el.innerHTML = `${nav}
       <section class="glass panel fl-head"><div class="balrow" style="margin:0"><span>Starts with</span><b class="num" id="flOpen">${money(c.open)}</b><span class="small">${prev ? (prev.kind === 'past' ? 'cash today' : `end of ${esc(keyLabel(prev.key))}`) : 'cash today'}</span></div>
         <div class="mc-lab" style="margin-top:12px">Cash at the end of ${esc(keyLong(c.key))}</div><div class="hero-num num" id="flClose">${money(c.close)}</div>
         <div class="kv3"><div><span>In</span><b class="num inc" id="flTin">+${money(c.tin)}</b></div><div><span>Out</span><b class="num" id="flTout">−${money(c.tout)}</b></div><div><span>Next month starts</span><b class="num" id="flNextOpen">${money(c.close)}</b></div></div></section>
       <section class="glass panel"><div class="ph"><h2>Income</h2></div>
-        ${c.jobs.map(j => flLine(j.name, `${c.pays.filter(p => j.id === 'crew' ? p.employer === 'crew' : p.employer === 'yale').length} paychecks · <a class="linkb" data-hours="1">change hours</a>`, j.amount, 1)).join('')}
+        ${c.jobs.map(j => j.plan ? `<div class="fl-ln"><span class="fl-l">💵<span>${esc(j.name)}<small>${j.n} paycheck${j.n === 1 ? '' : 's'} on the Plan tab</small></span></span>${flIn(`data-job="${esc(j.name)}"`, j.amount)}</div>`
+          : flLine(j.name, `${j.n} paychecks · <a class="linkb" data-hours="1">change hours</a>`, j.amount, 1)).join('')}
         ${c.other.filter(l => !l.mc).map(l => flLine(l.item, l.wi ? 'What if · Plan' : 'Plan tab', l.amount, 1)).join('')}
         ${extras('Income').map(({ l, j }) => `<div class="fl-ln fl-edit"><input class="field" data-ln="${j}" value="${esc(l.line)}" placeholder="What is it?">${flIn(`data-la="${j}"`, l.amount)}<button class="sx" data-lx="${j}" aria-label="Remove">✕</button></div>`).join('')}
         <button class="addln" data-addl="Income">+ Add income</button></section>
-      <section class="glass panel"><div class="ph"><h2>Spending</h2><span class="aside">${now ? 'planned for the month · spent so far' : 'usual amount unless you change it'}</span></div>
-        ${c.cats.map(x => `<div class="fl-ln"><span class="fl-l">${EMOJI[x.name] || '•'}<span>${esc(x.name)}<small>${now ? `${money(x.spent)} spent so far · ` : ''}usual ${money(x.usual)}${x.over ? ' · <span class="upc">changed</span>' : ''}</small></span></span>${flIn(`data-cat="${esc(x.name)}"`, x.amount)}</div>`).join('')}
+      <section class="glass panel"><div class="ph"><h2>Spending</h2><span class="aside">${c.cats.length && c.cats[0].plan ? (now ? `Plan tab · ${money(sum(MD.categories, x => x.spent))} spent so far` : 'from your Plan tab unless you change it') : now ? 'planned for the month · spent so far' : 'usual amount unless you change it'}</span></div>
+        ${c.cats.map(x => `<div class="fl-ln"><span class="fl-l">${EMOJI[x.name] || '•'}<span>${esc(x.name)}<small>${now && !x.plan ? `${money(x.spent)} spent so far · ` : ''}${x.plan ? 'plan' : 'usual'} ${money(x.usual)}${x.over ? ' · <span class="upc">changed</span>' : ''}</small></span></span>${flIn(`data-cat="${esc(x.name)}"`, x.amount)}</div>`).join('')}
         ${extras('Expense').map(({ l, j }) => `<div class="fl-ln fl-edit"><input class="field" data-ln="${j}" value="${esc(l.line)}" placeholder="What is it?">${flIn(`data-la="${j}"`, l.amount)}<button class="sx" data-lx="${j}" aria-label="Remove">✕</button></div>`).join('')}
         ${c.one.filter(l => !l.mc).map(l => flLine(l.item, l.wi ? 'What if · Plan' : 'Plan tab', l.amount, -1)).join('')}
         ${c.goals.map(g => flLine(g.name, 'Goal · edit in Savings', g.amount, -1)).join('')}
@@ -2241,9 +2265,13 @@ function renderFlowEdit(cards) {
       $('flOpen').textContent = money(k.open); $('flClose').textContent = money(k.close); $('flClose').classList.toggle('negc', k.close < 0);
       $('flTin').textContent = '+' + money(k.tin); $('flTout').textContent = '−' + money(k.tout); $('flNextOpen').textContent = money(k.close); };
     const num = v => Math.max(0, parseFloat(String(v).replace(/[^0-9.]/g, '')) || 0);
-    el.querySelectorAll('[data-cat]').forEach(inp => inp.oninput = () => { const n = inp.dataset.cat, v = num(inp.value), cur = MD.categories.find(x => x.name === n);
+    el.querySelectorAll('[data-cat]').forEach(inp => inp.oninput = () => { const n = inp.dataset.cat, v = num(inp.value), cur = c.cats.find(x => x.name === n);
       d.lines = d.lines.filter(l => !(l.type === 'Expense' && l.line === n));
-      if (inp.value.trim() !== '' && Math.round(v) !== Math.round(cur.avg)) d.lines.push({ type: 'Expense', line: n, amount: v, note: '' });
+      if (inp.value.trim() !== '' && Math.round(v) !== Math.round(cur.usual)) d.lines.push({ type: 'Expense', line: n, amount: v, note: '' });
+      upd(); });
+    el.querySelectorAll('[data-job]').forEach(inp => inp.oninput = () => { const n = inp.dataset.job, v = num(inp.value), base = sum(planJobs(c.key).filter(i => n === JOB_CREW ? /crew/i.test(i.item) : !/crew/i.test(i.item)), i => +i.amount || 0);
+      d.lines = d.lines.filter(l => !(l.type === 'Income' && l.line === n));
+      if (inp.value.trim() !== '' && Math.round(v) !== Math.round(base)) d.lines.push({ type: 'Income', line: n, amount: v, note: '' });
       upd(); });
     el.querySelectorAll('[data-la]').forEach(inp => inp.oninput = () => { d.lines[+inp.dataset.la].amount = num(inp.value); upd(); });
     el.querySelectorAll('[data-ln]').forEach(inp => inp.oninput = () => { d.lines[+inp.dataset.ln].line = inp.value; d.dirty = true; });
