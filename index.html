@@ -473,6 +473,38 @@
   .evr { display: grid; grid-template-columns: 1fr auto 32px; gap: 6px; align-items: center; padding: 8px 0; border-top: 1px solid var(--hair); }
   .evr .field { grid-column: 1 / -1; margin: 0; }
   .evr select { height: 38px; border-radius: 10px; background: rgba(255,255,255,.07); color: var(--ink); border: 1px solid rgba(255,255,255,.1); font: inherit; padding: 0 8px; -webkit-appearance: none; }
+  /* months spreadsheet */
+  .ms-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 2px 10px; }
+  .seg { display: inline-flex; padding: 3px; border-radius: 999px; background: rgba(255,255,255,.08); }
+  .seg button { padding: 6px 14px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--ink2); }
+  .seg button.on { background: rgba(255,255,255,.16); color: var(--ink); }
+  .ms-low { font-size: 13px; color: var(--ink2); flex: 1 1 140px; min-width: 0; }
+  .ms-fill { padding: 7px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; background: var(--s1); color: #fff; }
+  .ms-fill:disabled { opacity: .35; }
+  .ms-wrap { overflow: auto; border-radius: 18px; padding: 0; max-height: calc(100dvh - 300px); min-height: 320px; -webkit-overflow-scrolling: touch; }
+  body.desk .ms-wrap { max-height: calc(100dvh - 250px); }
+  table.ms { border-collapse: separate; border-spacing: 0; font-size: 13px; min-width: 100%; }
+  table.ms th, table.ms td { padding: 0 8px; height: 34px; border-bottom: 1px solid var(--hair); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  table.ms thead th { position: sticky; top: 0; z-index: 2; background: #1d1f26; font-weight: 650; color: var(--ink2); min-width: 86px; }
+  table.ms .msn { position: sticky; left: 0; z-index: 1; text-align: left; background: #1d1f26; font-weight: 600; min-width: 132px; max-width: 170px; overflow: hidden; text-overflow: ellipsis; border-right: 1px solid var(--hair); }
+  table.ms thead .msn { z-index: 3; }
+  table.ms td input { width: 100%; min-width: 70px; background: transparent; border: 0; color: inherit; font: inherit; text-align: right; padding: 0; height: 32px; outline: none; }
+  table.ms td input:focus { background: rgba(57,135,229,.18); border-radius: 6px; box-shadow: inset 0 0 0 1.5px var(--s1); }
+  table.ms td.cur { background: rgba(57,135,229,.07); }
+  table.ms thead th.cur { background: #1f2a3a; }
+  table.ms thead th.cur { color: var(--s1); }
+  .ms-sec th { color: var(--ink3); font-size: 11px; text-transform: uppercase; letter-spacing: .05em; padding-top: 10px; }
+  .ms-add th button { color: var(--s1); font-size: 12px; font-weight: 600; }
+  .ms-tot th, .ms-tot td { font-weight: 650; }
+  .ms-note th, .ms-note td { color: var(--ink3); font-size: 12px; }
+  .ms-net td, .ms-net th { color: var(--ink2); }
+  .ms-end th, .ms-end td { font-weight: 750; font-size: 14px; border-bottom: 0; }
+  .ms-start td input { font-weight: 650; }
+  .ms-help { margin: 10px 4px 0; }
+  .ms-new { width: 100%; height: 28px; font-size: 13px; padding: 0 8px; }
+  @media (max-width: 600px) { table.ms { font-size: 12.5px; } table.ms .msn { min-width: 112px; max-width: 128px; } table.ms thead th { min-width: 74px; } h1 { font-size: 28px; } }
+  body.desk.app, body.desk .app { max-width: 820px; }
+  body.desk.t-flow.app, body.desk.t-flow .app { max-width: min(1500px, 96vw); }
   .evr .money-in { justify-content: flex-end; } .evr .money-in input { width: 90px; } .evr .sx { justify-self: end; }
   .evdef summary { cursor: pointer; padding: 8px 4px; } .tx.up { cursor: pointer; } .tx.skipped { opacity: .45; } .tx.skipped .m { text-decoration: line-through; }
   .setrow { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-top: 1px solid var(--hair); }
@@ -1343,6 +1375,9 @@ function paychecks() {
       else if (cal) { h[j] = cal.hours; src[j] = `calendar · ${cal.n} shift${cal.n > 1 ? 's' : ''}`; }
       else { h[j] = def[j]; src[j] = season; }
     });
+const START_LINE = 'Starting cash';
+function mcHas(key, type, name) { const n = normName(name); return mcSrc(key).some(x => x.type === type && normName(x.line) === n); }
+function startCash() { const o = ((MD && MD.monthCards) || []).find(x => x.month === flCur() && x.line === START_LINE); return o ? +o.amount || 0 : (MD.cash.after || 0); }
     h.student = o.sasStudent != null ? o.sasStudent : studentOn(start);
     out.push({ date: d, start, end, season, employer: 'yale', name: 'Yale', h, src, edited: !!o.date, ...yaleCheck(h) });
   }
@@ -1389,15 +1424,15 @@ function monthParts(key, pays) {
     fromPlan, planJobLines: pj,
     sas: useYale ? yale : sum(ps.filter(p => p.employer === 'yale'), p => p.net1), cbey: useYale ? 0 : sum(ps.filter(p => p.employer === 'yale'), p => p.net2),
     crew, pays: ps,
-    otherLines: items.filter(i => i.cls === 'other').concat(wiLines(key, 'Income'), mcLines(key, 'Income')),
-    oneoffLines: items.filter(i => i.cls === 'oneoff' && !CARDPAY.test(i.item)).concat(wiLines(key, 'Expense'), mcLines(key, 'Expense')),
+    otherLines: items.filter(i => i.cls === 'other' && !mcHas(key, 'Income', i.item)).concat(wiLines(key, 'Income'), mcLines(key, 'Income')),
+    oneoffLines: items.filter(i => i.cls === 'oneoff' && !CARDPAY.test(i.item) && !mcHas(key, 'Expense', i.item)).concat(wiLines(key, 'Expense'), mcLines(key, 'Expense')),
     goals: MD.goals.flatMap(g => { const ps = goalPays(g); return ps.map((p, i) => ({ ...g, payAmt: p.amount, payN: i + 1, payOf: ps.length, due: p.due })).filter(x => x.due === key); })
   };
 }
 function simulate(S, pays, opt) {
   opt = opt || {};
   const t = parseDay(MD.today), cur = mkey(t), spentNow = sum(MD.categories, c => c.spent);
-  let bal = MD.cash.after || 0; const rows = [];
+  let bal = startCash(); const rows = [];
   horizonKeys().forEach((key, idx) => {
     const Si = typeof S === 'function' ? S(idx) : S, m = monthParts(key, pays);
     const job = m.sas + m.cbey + m.crew, other = sum(key === cur ? m.otherLines.filter(i => i.mc) : m.otherLines, i => i.amount);
@@ -2135,7 +2170,7 @@ function mcSrc(key) {
 function mcLines(key, type) {
   if (!MD) return [];
   const cats = new Set(catNames(key));
-  return mcSrc(key).filter(x => x.type === type && !(type === 'Expense' && cats.has(x.line)) && !(type === 'Income' && JOB_NAMES.includes(x.line))).map(x => ({ item: x.line, amount: x.amount, kind: type, mc: true, note: x.note || 'Months page' }));
+  return mcSrc(key).filter(x => x.type === type && !(type === 'Expense' && cats.has(x.line)) && !(type === 'Income' && (JOB_NAMES.includes(x.line) || x.line === START_LINE))).map(x => ({ item: x.line, amount: x.amount, kind: type, mc: true, note: x.note || 'Months page' }));
 }
 function catNames(key) { const p = planEveryday(key); return p.length ? p.map(x => x.name) : (MD.categories || []).map(c => c.name); }
 function catPlan(key) {
@@ -2156,7 +2191,7 @@ function flowCards() {
     const inc = g('Income'), exp = g('Expense'), tin = sum(inc, x => x.amount), tout = sum(exp, x => x.amount);
     out.push({ key: k, kind: 'past', inc, exp, tin, tout, net: tin - tout });
   });
-  let bal = MD.cash.after || 0;
+  let bal = startCash();
   M.rows.forEach(r => {
     const k = r.key, m = r.m, now = k === cur;
     const jobs = (m.cbey > 0 ? [['sas', 'Yale · SAS', m.sas], ['cbey', 'Yale · CBEY', m.cbey]] : [['sas', JOB_YALE, m.sas]]).concat([['crew', JOB_CREW, m.crew]])
@@ -2186,17 +2221,93 @@ function flCardHTML(c) {
     <span class="mc-lines">${top.map(([n, a]) => `<span class="mc-ln"><span>${EMOJI[n] || (a > 0 ? '💵' : '•')} ${esc(n)}</span><b class="num ${a > 0 ? 'inc' : ''}">${a > 0 ? '+' : '−'}${money(Math.abs(a))}</b></span>`).join('')}</span>
     <span class="mc-hint">${c.kind === 'past' ? 'Tap to see every line' : 'Tap to edit'}</span></button>`;
 }
+
+/* ---------- Months as a spreadsheet: rows = lines, columns = months ---------- */
+const MS = { view: 'sheet', focus: null, extra: { Income: [], Expense: [] }, pending: {}, timer: null };
+function msData() {
+  const cards = flowCards().filter(c => c.kind !== 'past');
+  const add = (o, n, a) => { n = normName(n); if (!n) return; o[n] = (o[n] || 0) + (+a || 0); };
+  const cols = cards.map(c => { const inc = {}, exp = {};
+    c.jobs.forEach(j => add(inc, j.name, j.amount)); c.other.forEach(l => add(inc, l.item, l.amount));
+    c.cats.forEach(x => add(exp, x.name, x.amount)); c.one.forEach(l => add(exp, l.item, l.amount));
+    return { c, inc, exp, goals: sum(c.goals, g => g.amount) }; });
+  const order = (sec, first) => { const seen = []; first.forEach(n => { if (!seen.includes(n)) seen.push(n); });
+    cols.forEach(col => Object.keys(col[sec]).forEach(n => { if (!seen.includes(n)) seen.push(n); }));
+    MS.extra[sec === 'inc' ? 'Income' : 'Expense'].forEach(n => { if (!seen.includes(n)) seen.push(n); }); return seen; };
+  return { cols, incRows: order('inc', JOB_NAMES), expRows: order('exp', []) };
+}
+const msFmt = v => v ? Math.round(v).toLocaleString('en-US') : '';
+function msCell(v, attrs, cls) { return `<td class="${cls || ''}"><input class="num" inputmode="decimal" ${attrs} data-raw="${v ? Math.round(v * 100) / 100 : ''}" value="${msFmt(v)}" placeholder="–"></td>`; }
+function renderMS() {
+  const el = $('s-flow'), { cols, incRows, expRows } = msData(), cur = flCur();
+  const low = cols.reduce((a, x) => x.c.close < a.c.close ? x : a, cols[0]);
+  const head = `<tr><th class="msn">Month</th>${cols.map(x => `<th class="${x.c.key === cur ? 'cur' : ''}">${esc(keyLabel(x.c.key, x.c.key === cur || x.c.key.endsWith('-01')))}</th>`).join('')}</tr>`;
+  const row = (label, f, cls) => `<tr class="${cls || ''}"><th class="msn">${label}</th>${cols.map((x, i) => `<td class="${x.c.key === cur ? 'cur' : ''} ${f(x, i) < 0 ? 'negc' : ''}">${f(x, i) == null ? '' : money(f(x, i))}</td>`).join('')}</tr>`;
+  const edit = (sec, names) => names.map(n => `<tr><th class="msn" title="${esc(n)}">${esc(n)}</th>${cols.map(x => msCell(x[sec === 'Income' ? 'inc' : 'exp'][n] || 0, `data-m="${x.c.key}" data-t="${sec}" data-n="${esc(n)}"`, x.c.key === cur ? 'cur' : '')).join('')}</tr>`).join('');
+  const spentNow = sum(MD.categories, c => c.spent);
+  el.innerHTML = `<div class="ms-bar"><div class="seg"><button class="on">Sheet</button><button id="msCards">Cards</button></div>
+      <span class="ms-low">Lowest: <b class="${low.c.close < 0 ? 'negc' : ''}">${money(low.c.close)}</b> end of ${esc(keyLabel(low.c.key, true))}</span>
+      <button class="ms-fill" id="msFill" disabled>Copy → later months</button></div>
+    <div class="ms-wrap glass"><table class="ms">
+      <thead>${head}</thead>
+      <tbody>
+        <tr class="ms-start"><th class="msn">Starting cash</th>${cols.map((x, i) => i === 0 ? msCell(x.c.open, `data-start="1"`, 'cur') : `<td>${money(x.c.open)}</td>`).join('')}</tr>
+        <tr class="ms-sec"><th class="msn">Income</th>${cols.map(() => '<td></td>').join('')}</tr>
+        ${edit('Income', incRows)}
+        <tr class="ms-add"><th class="msn"><button data-add="Income">+ Add income line</button></th>${cols.map(() => '<td></td>').join('')}</tr>
+        ${row('Total in', x => x.c.tin, 'ms-tot inc')}
+        <tr class="ms-sec"><th class="msn">Spending</th>${cols.map(() => '<td></td>').join('')}</tr>
+        ${edit('Expense', expRows)}
+        ${cols.some(x => x.goals) ? row('Savings goals', x => x.goals || null) : ''}
+        <tr class="ms-add"><th class="msn"><button data-add="Expense">+ Add spending line</button></th>${cols.map(() => '<td></td>').join('')}</tr>
+        ${spentNow ? row('Already spent this month', x => x.c.key === cur ? -spentNow : null, 'ms-note') : ''}
+        ${row('Total out', x => x.c.tout, 'ms-tot')}
+        ${row('Net', x => x.c.tin - x.c.tout, 'ms-net')}
+        ${row('Ending cash', x => x.c.close, 'ms-end')}
+      </tbody></table></div>
+    <p class="small muted ms-help">Each month starts with the cash the month before ended, so any change carries to the right. Numbers come from your Plan tab (same as your Financials sheet); type in any cell to change that month, then “Copy → later months” to repeat it. Changes save to the Month Cards tab.</p>`;
+  $('msCards').onclick = () => { MS.view = 'cards'; renderFlow(); };
+  el.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { const sec = b.dataset.add, th = b.parentElement;
+    th.innerHTML = `<input class="field ms-new" placeholder="${sec === 'Income' ? 'Income name' : 'Spending name'}">`; const inp = th.firstChild; inp.focus();
+    const done = () => { const n = normName(inp.value); if (n) MS.extra[sec].push(n); renderMS(); if (n) { const c = document.querySelector(`.ms input[data-t="${sec}"][data-n="${CSS.escape(n)}"]`); if (c) c.focus(); } };
+    inp.onkeydown = e => { if (e.key === 'Enter') done(); if (e.key === 'Escape') renderMS(); }; inp.onblur = done; });
+  const num = v => parseFloat(String(v).replace(/[^0-9.\-]/g, '')) || 0;
+  el.querySelectorAll('.ms input').forEach(inp => {
+    inp.onfocus = () => { if (inp.dataset.raw !== undefined) inp.value = inp.dataset.raw; MS.focus = inp.dataset.start ? null : { m: inp.dataset.m, t: inp.dataset.t, n: inp.dataset.n }; $('msFill').disabled = !MS.focus; inp.select(); };
+    inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } };
+    inp.onblur = () => { if (!inp._chg && inp.dataset.raw !== undefined) inp.value = msFmt(+inp.dataset.raw); };
+    inp.oninput = () => { inp._chg = 1; };
+    inp.onchange = () => { if (inp.dataset.start) msSet(cur, 'Income', START_LINE, num(inp.value)); else msSet(inp.dataset.m, inp.dataset.t, inp.dataset.n, num(inp.value)); msAfter(); };
+  });
+  $('msFill').onmousedown = e => e.preventDefault();
+  $('msFill').onclick = () => { const f = MS.focus; if (!f) return; const inp = el.querySelector(`.ms input[data-m="${f.m}"][data-t="${f.t}"][data-n="${CSS.escape(f.n)}"]`), v = num(inp && inp.value);
+    cols.filter(x => x.c.key > f.m).forEach(x => msSet(x.c.key, f.t, f.n, v)); msSet(f.m, f.t, f.n, v); msAfter(); toast(`Copied to ${cols.filter(x => x.c.key > f.m).length} later months`); };
+  const cell = el.querySelector('.ms td.cur'); if (cell && !MS.scrolled) { MS.scrolled = 1; }
+}
+function msSet(month, type, line, amount) {
+  MD.monthCards = (MD.monthCards || []).filter(x => !(x.month === month && x.type === type && x.line === line)).concat([{ month, type, line, amount, note: 'Months sheet' }]);
+  MS.pending[month] = 1;
+}
+function msAfter() {
+  invalidate(); const f = MS.focus, wrap = document.querySelector('.ms-wrap'), sx = wrap ? wrap.scrollLeft : 0, sy = wrap ? wrap.scrollTop : 0;
+  renderMS(); const w2 = document.querySelector('.ms-wrap'); if (w2) { w2.scrollLeft = sx; w2.scrollTop = sy; }
+  clearTimeout(MS.timer); MS.timer = setTimeout(() => { const months = Object.keys(MS.pending); MS.pending = {}; if (!months.length) return;
+    google.script.run.withSuccessHandler(() => toast('Saved')).withFailureHandler(e => toast(e.message))
+      .apiMonthCards(sess(), months.map(k => ({ month: k, lines: MD.monthCards.filter(x => x.month === k).map(({ type, line, amount, note }) => ({ type, line, amount, note })) }))); }, 700);
+}
 function renderFlow() {
   const el = $('s-flow'); if (!el) return;
   if (!MD || !D) { el.innerHTML = '<div class="sk" style="height:380px;border-radius:26px"></div>'; return; }
   if (MD.error) { el.innerHTML = `<div class="glass err">${esc(MD.error)}</div>`; return; }
+  if (!FL.edit && MS.view === 'sheet') return renderMS();
   const cards = flowCards();
   if (FL.edit) return renderFlowEdit(cards);
   const plan = cards.filter(c => c.kind !== 'past'), low = plan.reduce((a, c) => c.close < a.close ? c : a, plan[0]);
-  el.innerHTML = `<div class="mcar" id="mcar">${cards.map(flCardHTML).join('')}</div>
+  el.innerHTML = `<div class="ms-bar"><div class="seg"><button id="msSheet">Sheet</button><button class="on">Cards</button></div></div><div class="mcar" id="mcar">${cards.map(flCardHTML).join('')}</div>
     <div class="mchips" id="flChips">${cards.map(c => `<button data-j="${c.key}" class="${c.kind === 'past' ? 'past' : ''}">${keyLabel(c.key, c.key.endsWith('-01'))} <span class="num">${c.kind === 'past' ? (c.net >= 0 ? '+' : '−') + money(Math.abs(c.net)) : money(c.close)}</span></button>`).join('')}</div>
     <section class="glass panel"><div class="ph"><h2>Cash month by month</h2><span class="aside">end of each month</span></div><div class="chart" id="flChart"></div>
       <p class="small muted" style="margin:10px 0 0">Lowest point <b style="color:var(--ink)">${money(low.close)}</b> at the end of ${esc(keyLong(low.key))}. Each month starts where the one before ended, so a change in any month carries forward. Income and spending come from your Plan tab (your Financials numbers) until you change them; months past the plan use your usual spending.</p></section>`;
+  $('msSheet').onclick = () => { MS.view = 'sheet'; renderFlow(); };
   const car = $('mcar');
   car.querySelectorAll('.mcard').forEach(b => b.onclick = () => openFlowEdit(b.dataset.k));
   $('flChips').querySelectorAll('[data-j]').forEach(b => b.onclick = () => flScrollTo(b.dataset.j, true));
@@ -2299,7 +2410,7 @@ function flCommit() {
 }
 function go(tab) {
   if (S.card != null) selectCard(null);
-  S.tab = tab;
+  S.tab = tab; document.body.classList.toggle('t-flow', tab === 'flow');
   document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
   document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === 's-' + tab));
   if (D) setHeader();
@@ -2311,6 +2422,11 @@ function go(tab) {
   if (tab === 'sheet' && D) renderSheet();
 }
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => go(b.dataset.tab));
+/* phone vs computer: a wide screen with a mouse gets the wide layout */
+const DESK_MQ = matchMedia('(min-width: 900px)');
+const setDesk = () => document.body.classList.toggle('desk', DESK_MQ.matches);
+setDesk(); (DESK_MQ.addEventListener ? DESK_MQ.addEventListener('change', setDesk) : DESK_MQ.addListener(setDesk));
+document.body.classList.toggle('t-flow', (typeof S !== 'undefined' ? S.tab : 'flow') === 'flow');
 
 /* ---------- add sheet ---------- */
 function buildChips() {
